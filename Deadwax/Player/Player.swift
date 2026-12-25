@@ -215,6 +215,7 @@ final class Player {
         library.delete(song.id)
         if queue.forget({ library.song($0) != nil }) {
             time = 0
+            remember()
             playing = false
             if wasPlaying, queue.current != nil { begin() } else { showOnLockScreen() }
         }
@@ -257,6 +258,8 @@ final class Player {
             pastTail = time >= song.tail ?? .infinity
             audio = a
             loaded = queue.current?.id
+            // The queue was saved with the place in the song before.
+            remember()
         } catch {
             problem = "\u{201C}\(song.title)\u{201D} could not be played. Try sending it again."
         }
@@ -320,7 +323,7 @@ final class Player {
     private func songEnded() {
         if sleep == .endOfSong {
             sleep = .off
-            if queue.skip() { time = 0; loaded = nil; load(at: 0) } else { audio?.stop(); time = head; audio?.currentTime = head; pastTail = false }
+            if queue.skip() { time = 0; loaded = nil; load(at: 0) } else { audio?.stop(); time = head; audio?.currentTime = head; pastTail = false; remember() }
             playing = false
             ticking?.cancel()
             return showOnLockScreen()
@@ -335,6 +338,7 @@ final class Player {
         audio?.currentTime = head
         time = head
         pastTail = false
+        remember()
         playing = false
         ticking?.cancel()
         showOnLockScreen()

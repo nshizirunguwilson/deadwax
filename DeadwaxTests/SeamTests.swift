@@ -89,6 +89,24 @@ import Testing
         p.resume(); #expect(p.song?.id == c.id && p.playing && p.leaving == nil)
         clean(p, [a, b, c])
     }
+    /// Closed right after a song change, the app comes back at the start of the new song.
+    @Test(arguments: [false, true]) func savesTheNewPlace(blends: Bool) async throws {
+        let a = try tone(1, 6, 1), b = try tone(1, 8, 1), c = try tone(0, 4, 0, artist: "C"), t = FileManager.default.temporaryDirectory
+        let l = Library(file: t.appendingPathComponent(UUID().uuidString + ".json")), session = t.appendingPathComponent(UUID().uuidString + ".json")
+        [a, b, c].forEach(l.add)
+        let settings = UserDefaults(suiteName: UUID().uuidString)!
+        func reopened() -> Player { Player(library: l, session: session, settings: settings) }
+        let p = reopened(); p.blends = blends
+        p.play(l.songs, list: "T"); p.seek(5)
+        _ = await wait { p.song?.id == b.id }
+        var again = reopened(); #expect(again.song?.id == b.id); #expect(abs(again.time - b.head!) < 0.1, "own change: \(again.time)")
+        p.seek(4); p.skip()
+        again = reopened(); #expect(again.song?.id == c.id); #expect(again.time < 0.1, "Next: \(again.time)")
+        // A place in the middle is still kept.
+        p.seek(2); p.pause(); #expect(abs(reopened().time - 2) < 0.2)
+        p.delete(c); let left = reopened(); #expect(left.song?.id != c.id); #expect(left.time < 1.1, "deleted: \(left.time)")
+        clean(p, [a, b, c])
+    }
     @Test func sleepAndRepeatDoNotBlend() async throws {
         let a = try tone(0, 2.5, 2), b = try tone(0, 3, 0, artist: "B"), (p, l) = room([a, b]); p.blends = true
         p.play(l.songs, list: "T"); p.setSleep(.endOfSong)
