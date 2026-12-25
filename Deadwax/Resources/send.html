@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deadwax</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#171b26;--grey:#667085;--light:#f2f3f5}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#fff;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:640px;margin:0 auto;padding:64px 24px 96px}
+h1{margin:0;font-size:40px;letter-spacing:-.03em;line-height:1.1}
+p{margin:8px 0 0;color:var(--grey)}
+[hidden]{display:none!important}
+.sq{border-radius:22px;corner-shape:squircle}
+button{font:inherit;font-weight:600;color:inherit;border:0;cursor:pointer;height:50px;padding:0 24px;background:var(--light);box-shadow:0 1px 2px rgba(23,27,38,.04),0 4px 14px rgba(23,27,38,.05)}
+button.dark{background:var(--ink);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid #3b6fe0;outline-offset:3px}
+form{margin-top:36px;display:flex;gap:14px;flex-wrap:wrap}
+label{flex-basis:100%;font-weight:600}
+#code{width:172px;height:64px;padding:0 0 0 .3em;text-align:center;font:600 32px/1 inherit;font-family:inherit;letter-spacing:.3em;color:inherit;background:var(--light);border:0}
+form button{height:64px;padding:0 32px}
+#bad{flex-basis:100%;margin:0;color:#b42318;min-height:1.45em}
+#drop{margin-top:36px;padding:56px 32px;text-align:center;background:var(--ink);color:#fff;border-radius:48px;corner-shape:squircle;box-shadow:0 1px 3px rgba(23,27,38,.04),0 12px 32px rgba(23,27,38,.08),0 32px 64px rgba(23,27,38,.06);transition:transform .18s}
+#drop.over{transform:scale(1.02)}
+#drop b{display:block;font-size:26px;letter-spacing:-.02em}
+#drop p{color:#b4bac8}
+.pick{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+#drop button{color:var(--ink);background:#fff;box-shadow:none}
+.sum{display:flex;justify-content:space-between;align-items:baseline;margin-top:44px}
+h2{margin:0;font-size:22px;letter-spacing:-.02em}
+.sum span,.why{color:var(--grey);font-size:15px;font-variant-numeric:tabular-nums}
+.bar{height:4px;margin-top:14px;border-radius:2px;background:#e4e6eb;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ink)}
+ul{list-style:none;margin:10px 0 0;padding:0}
+li{display:flex;gap:20px;justify-content:space-between;padding:13px 0;border-bottom:1px solid #eef0f3}
+li span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li .why{flex:none}
+@media (prefers-reduced-motion:reduce){#drop{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Deadwax</h1>
+<section id="ask">
+<p>Send songs from this computer to your iPhone.</p>
+<form id="f"><label for="code">Type the code on your iPhone</label>
+<input id="code" class="sq" inputmode="numeric" autocomplete="off" maxlength="4" autofocus aria-describedby="bad">
+<button class="dark sq">Open</button><p id="bad" aria-live="polite"></p></form>
+</section>
+<section id="send" hidden>
+<p>Keep Deadwax open on your iPhone while songs are on their way.</p>
+<div id="drop"><b>Drop songs or folders here</b><p>MP3, M4A, AAC, WAV, AIFF or FLAC</p>
+<div class="pick"><button type="button" class="sq" id="pf">Choose songs</button><button type="button" class="sq" id="pd">Choose a folder</button></div></div>
+<input type="file" id="files" multiple hidden accept="audio/*,.mp3,.m4a,.aac,.wav,.aif,.aiff,.aifc,.flac,.caf">
+<input type="file" id="folder" webkitdirectory hidden>
+<div id="list" hidden><div class="sum"><h2 id="head">Sending</h2><span id="count" aria-live="off"></span></div>
+<div class="bar"><i id="all"></i></div><p id="say" aria-live="polite"></p>
+<div class="pick" id="againbox" style="justify-content:flex-start;margin-top:16px" hidden><button type="button" class="sq" id="again">Send the ones that stopped</button></div><ul id="rows"></ul></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),KINDS=/\.(mp3|m4a|aac|wav|aif|aiff|aifc|flac|caf)$/i;
+let code='',items=[],running=false,row=new Map();
+$('f').onsubmit=async e=>{e.preventDefault();const c=$('code').value.trim();
+ if(!/^\d{4}$/.test(c)){$('bad').textContent='The code is four numbers.';return}
+ try{const r=await fetch('/hello',{method:'POST',headers:{'X-Code':c}});
+  if(r.ok){code=c;$('ask').hidden=true;$('send').hidden=false;$('pf').focus()}
+  else{$('bad').textContent='That is not the code. Check your iPhone, it may have changed.';$('code').select()}}
+ catch{$('bad').textContent='Your iPhone did not answer. Is Deadwax open on the Receive screen?'}};
+$('code').oninput=()=>$('bad').textContent='';
+$('pf').onclick=()=>$('files').click();$('pd').onclick=()=>$('folder').click();
+for(const id of ['files','folder'])$(id).onchange=e=>{add([...e.target.files]);e.target.value=''};
+let depth=0;const d=$('drop');
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('dragenter',e=>{e.preventDefault();if(!$('send').hidden&&++depth)d.classList.add('over')});
+addEventListener('dragleave',()=>{if(--depth<=0){depth=0;d.classList.remove('over')}});
+addEventListener('drop',async e=>{e.preventDefault();depth=0;d.classList.remove('over');if($('send').hidden)return;
+ const roots=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+ const loose=[...e.dataTransfer.files];
+ add(roots.length?(await Promise.all(roots.map(walk))).flat():loose)});
+async function walk(x){
+ if(x.isFile)return new Promise(r=>x.file(f=>r([f]),()=>r([])));
+ const reader=x.createReader(),all=[];
+ for(;;){const part=await new Promise(r=>reader.readEntries(r,()=>r([])));if(!part.length)break;all.push(...part)}
+ return(await Promise.all(all.map(walk))).flat()}
+function add(files){
+ const songs=files.filter(f=>KINDS.test(f.name)&&!f.name.startsWith('.'));
+ $('list').hidden=false;
+ if(!songs.length){$('say').textContent='No songs in there that an iPhone can play.';return}
+ $('say').textContent=files.length>songs.length?`${files.length-songs.length} other files were left out.`:'';
+ songs.sort((a,b)=>a.name.localeCompare(b.name));
+ const fresh=songs.map(f=>({f,p:0,s:'waiting'}));items.push(...fresh);draw(fresh);tell(fresh.length);run()}
+const tell=n=>fetch('/batch?count='+n,{method:'POST',headers:{'X-Code':code}}).catch(()=>{});
+function draw(list){for(const it of list){const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');
+ a.textContent=it.f.name;b.className='why';b.textContent='Waiting';li.append(a,b);$('rows').append(li);row.set(it,{li,b})}}
+function show(it){const r=row.get(it);r.b.textContent=it.s==='sending'?Math.round(it.p*100)+'%':it.why||{waiting:'Waiting',sent:'Sent'}[it.s];
+ if(it.s==='sending')$('rows').prepend(r.li);total()}
+function total(){const done=items.filter(i=>i.s==='sent'||i.s==='no').length,p=items.reduce((n,i)=>n+(i.s==='waiting'?0:i.s==='sending'?i.p:1),0)/items.length;
+ $('count').textContent=`${done} of ${items.length}`;$('all').style.width=p*100+'%'}
+async function run(){if(running)return;running=true;$('head').textContent='Sending';$('againbox').hidden=true;
+ let it,miss=0;
+ while(it=items.find(i=>i.s==='waiting')){it.s='sending';it.p=0;show(it);
+  const r=await put(it);
+  if(r.status===200){it.s='sent';it.why='';miss=0}
+  else if(r.status===401){it.s='waiting';show(it);running=false;$('send').hidden=true;$('ask').hidden=false;$('bad').textContent='The code changed. Type the new one to carry on.';$('code').value='';$('code').focus();resume();return}
+  else if(r.status){it.s='no';it.why=r.text;miss=0}
+  else{it.s='stopped';it.why='Stopped';miss++}
+  show(it);
+  if(miss>=2){for(const x of items)if(x.s==='waiting'){x.s='stopped';x.why='Stopped';show(x)}}}
+ running=false;const stopped=items.filter(i=>i.s==='stopped').length,sent=items.filter(i=>i.s==='sent').length;
+ $('againbox').hidden=!stopped;$('head').textContent=stopped?'Stopped':'All sent';
+ $('say').textContent=stopped?'Your iPhone stopped answering. Open Deadwax on the Receive screen, then try again.':`${sent} ${sent===1?'song is':'songs are'} on your iPhone.`}
+function resume(){const t=setInterval(()=>{if(!$('send').hidden){clearInterval(t);run()}},300)}
+$('again').onclick=()=>{const l=items.filter(i=>i.s==='stopped');for(const i of l){i.s='waiting';i.why='';show(i)}tell(l.length);run()};
+function put(it){return new Promise(done=>{const x=new XMLHttpRequest();x.open('POST','/song?name='+encodeURIComponent(it.f.name));x.setRequestHeader('X-Code',code);x.setRequestHeader('Content-Type','application/octet-stream');
+ x.upload.onprogress=e=>{if(e.lengthComputable){it.p=e.loaded/e.total;show(it)}};
+ x.onload=()=>done({status:x.status,text:x.responseText});x.onerror=x.onabort=()=>done({status:0});x.send(it.f)})}
+addEventListener('beforeunload',e=>{if(running)e.preventDefault()});
+</script>
+</body>
+</html>
