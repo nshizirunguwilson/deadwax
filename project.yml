@@ -1,0 +1,46 @@
+name: Deadwax
+options:
+  bundleIdPrefix: app.deadwax
+  deploymentTarget: { iOS: "18.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_OPTIMIZATION_LEVEL: "-O"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Deadwax:
+    type: application
+    platform: iOS
+    sources: [Deadwax]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.deadwax.player
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: Deadwax/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Deadwax
+        UILaunchScreen: { UIColorName: "" }
+        UIBackgroundModes: [audio]
+        UIAppFonts: [Inter_18pt-Regular.ttf, Inter_18pt-Medium.ttf, Inter_18pt-SemiBold.ttf, Inter_18pt-Bold.ttf]
+        UIUserInterfaceStyle: Light
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSLocalNetworkUsageDescription: Deadwax uses your Wi-Fi so your Mac can send songs to this iPhone.
+        ITSAppUsesNonExemptEncryption: false
+  DeadwaxTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [DeadwaxTests]
+    dependencies: [{ target: Deadwax }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Deadwax:
+    build: { targets: { Deadwax: all, DeadwaxTests: [test] } }
+    test: { targets: [DeadwaxTests] }

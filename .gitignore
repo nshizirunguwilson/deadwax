@@ -1,0 +1,5 @@
+Deadwax.xcodeproj/
+build/
+build-phone/
+.DS_Store
+*.log
