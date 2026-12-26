@@ -84,10 +84,11 @@ final class Player {
 
     // MARK: Controls
 
-    func play(_ songs: [Song], from song: Song? = nil, list: String) {
+    func play(_ songs: [Song], from song: Song? = nil, list: String, id: String? = nil) {
         guard !songs.isEmpty else { return }
         forward = true
-        queue.start(songs.map(\.id), at: song.flatMap { s in songs.firstIndex { $0.id == s.id } } ?? 0, from: list)
+        queue.start(songs.map(\.id), at: song.flatMap { s in songs.firstIndex { $0.id == s.id } } ?? 0, from: list, list: id)
+        stamp(id)
         begin()
     }
 
@@ -98,11 +99,25 @@ final class Player {
         begin()
     }
 
-    func shuffle(_ songs: [Song], list: String) {
+    func shuffle(_ songs: [Song], list: String, id: String? = nil) {
         guard !songs.isEmpty else { return }
         forward = true
-        queue.startShuffled(songs.map(\.id), from: list)
+        queue.startShuffled(songs.map(\.id), from: list, list: id)
+        stamp(id)
         begin()
+    }
+
+    /// A tap on a playlist's disc: starts it, or pauses and resumes it when it is the one that is on.
+    func tap(_ songs: [Song], list: String, id: String, mixed: Bool = false) {
+        // A list that ran to its end starts over.
+        let over = !playing && queue.next.isEmpty && time <= head
+        if queue.list == id, song != nil, !over { return toggle() }
+        if mixed || queue.shuffled { shuffle(songs, list: list, id: id) } else { play(songs, list: list, id: id) }
+    }
+
+    /// Remembers when a playlist was last started.
+    private func stamp(_ list: String?) {
+        if let id = list.flatMap(UUID.init) { library.change(id) { $0.played = Date() } }
     }
 
     func toggle() { playing ? pause() : resume() }

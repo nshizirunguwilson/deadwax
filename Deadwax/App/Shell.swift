@@ -4,7 +4,18 @@ import SwiftUI
 @Observable
 final class Shell {
     enum Tab: CaseIterable { case home, search, library, receive }
-    enum Page: Hashable { case playlist(UUID), liked, cleanup }
+    enum Page: Hashable {
+        case all, liked, playlist(UUID), playlists, cleanup
+        /// How the queue knows which list is playing.
+        var list: String? {
+            switch self {
+            case .all: "all"
+            case .liked: "liked"
+            case .playlist(let id): id.uuidString
+            case .playlists, .cleanup: nil
+            }
+        }
+    }
     enum Shelf: String, CaseIterable { case songs = "Songs", playlists = "Playlists" }
     enum Sheet: Identifiable, Hashable {
         case edit(UUID), tidy(Cleanup.Fix), newPlaylist([UUID]), smart(UUID?), rename(UUID), fill(UUID), saveQueue, pickForQueue, between, help

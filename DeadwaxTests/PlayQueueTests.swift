@@ -101,4 +101,13 @@ struct PlayQueueTests {
         var q = started(1)
         yes(q.forget { $0 != s[1] && $0 != s[3] }); #expect(q.current?.song == s[2]); #expect(names(q) == [4, 5])
     }
+    @Test func knowsWhichListPlays() throws {
+        let s = (0..<4).map { _ in UUID() }; var q = PlayQueue()
+        q.start(s, from: "A", list: "all"); q.enqueue([s[0]]); q.playNow(s[2]); #expect(q.list == "all")
+        #expect(try JSONDecoder().decode(PlayQueue.self, from: JSONEncoder().encode(q)).list == "all")
+        q.start(s, from: "Recently played"); #expect(q.list == nil)
+        // Queues saved before lists had an id still open.
+        var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(q)) as! [String: Any]; old["list"] = nil
+        #expect(try JSONDecoder().decode(PlayQueue.self, from: JSONSerialization.data(withJSONObject: old)) == q)
+    }
 }

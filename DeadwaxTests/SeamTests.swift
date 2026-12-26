@@ -114,4 +114,17 @@ import Testing
         #expect(p.song?.id == b.id && !p.playing && p.leaving == nil && p.sleep == .off)
         clean(p, [a, b])
     }
+    @Test func aDiscStartsPausesAndStartsOver() throws {
+        let songs = try (0..<3).map { _ in try tone(0, 3, 0) }, (p, l) = room(songs); defer { clean(p, songs) }
+        let walk = l.newPlaylist("Walk", songs: songs.map(\.id)).id
+        func tapWalk() { p.tap(songs, list: "Walk", id: walk.uuidString) }
+        tapWalk(); #expect(p.playing); #expect(p.song?.id == songs[0].id); #expect(l.playlist(walk)?.played != nil)
+        p.skip(); tapWalk(); #expect(!p.playing); #expect(p.song?.id == songs[1].id)
+        tapWalk(); #expect(p.playing); #expect(p.song?.id == songs[1].id)
+        // Past the last song it starts over.
+        p.skip(); p.skip(); #expect(!p.playing); tapWalk(); #expect(p.playing); #expect(p.song?.id == songs[0].id)
+        // All songs is mixed. Another list takes over at once.
+        p.tap(songs, list: "All songs", id: "all", mixed: true)
+        #expect(p.playing); #expect(p.queue.shuffled); #expect(p.queue.list == "all"); #expect(p.queue.next.count == 2)
+    }
 }

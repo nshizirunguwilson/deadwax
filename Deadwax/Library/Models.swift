@@ -82,6 +82,13 @@ nonisolated struct Playlist: Identifiable, Codable, Hashable, Sendable {
     var order: Order?
     /// Set when the playlist fills itself. Its `songs` stay empty.
     var rule: Rule?
+    /// When you last started it. Empty for playlists saved before this was kept.
+    var played: Date?
+}
+
+/// The ways to sort your playlists.
+nonisolated enum Stack: String, CaseIterable, Sendable {
+    case played = "Recently played", name = "Name", newest = "Newest"
 }
 
 nonisolated enum Clock {

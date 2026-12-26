@@ -4,6 +4,8 @@ struct HomeScreen: View {
     @Environment(Library.self) private var library
     @Environment(Player.self) private var player
     @Environment(Shell.self) private var shell
+    /// How many playlists fit here before the rest move to their own page.
+    private static let most = 5
     @AppStorage("recent") private var sort = Recent.played
 
     var body: some View {
@@ -77,57 +79,15 @@ struct HomeScreen: View {
         HStack {
             SectionTitle("Playlists")
             Spacer()
+            if library.playlists.count + (library.liked.isEmpty ? 1 : 2) > Self.most {
+                Button("See all") { shell.open(.playlists) }
+                    .font(.inter(14, .semibold)).foregroundStyle(Color.grey)
+                    .frame(minWidth: 44, minHeight: 44).contentShape(.rect).buttonStyle(Press())
+                    .accessibilityLabel("See all playlists")
+            }
             NewPlaylistMenu(size: 22)
         }
         .padding(EdgeInsets(top: 14, leading: 22, bottom: 0, trailing: 12))
-        PlaylistRows()
-    }
-}
-
-/// The plus: a playlist you fill, or one that fills itself.
-struct NewPlaylistMenu: View {
-    var size: CGFloat = 24
-    @Environment(Shell.self) private var shell
-    var body: some View {
-        Menu {
-            Button("New playlist") { shell.sheet = .newPlaylist([]) }
-            Button("Playlist that fills itself") { shell.sheet = .smart(nil) }
-        } label: { Icon("plus", size).frame(width: 44, height: 44).contentShape(.rect) }
-            .accessibilityLabel("New playlist")
-    }
-}
-
-struct PlaylistRows: View {
-    @Environment(Library.self) private var library
-    @Environment(Shell.self) private var shell
-
-    var body: some View {
-        LazyVStack(spacing: 0) {
-            if !library.liked.isEmpty { row("Liked", library.liked, .liked) }
-            ForEach(library.playlists) { c in row(c.name, library.songs(in: c), .playlist(c.id), fills: c.rule != nil) }
-            if library.playlists.isEmpty, library.liked.isEmpty {
-                Text("Put songs together and keep them. Tap + to make your first playlist.")
-                    .font(.inter(14)).lineSpacing(3).foregroundStyle(Color.grey)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22).padding(.top, 6)
-            }
-        }
-    }
-
-    private func row(_ name: String, _ songs: [Song], _ page: Shell.Page, fills: Bool = false) -> some View {
-        Button { shell.open(page) } label: {
-            HStack(spacing: 14) {
-                Cover(song: songs.first?.id, size: 50, radius: 22, lift: .thumb).opens(page)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(name).font(.inter(15.5, .semibold))
-                    Text((fills ? "Fills itself  \u{2022}  " : "") + (songs.isEmpty ? "Empty" : "\(Clock.count(songs.count))  \u{2022}  \(Clock.long(songs.reduce(0) { $0 + $1.duration }))"))
-                        .font(.inter(14)).foregroundStyle(Color.grey)
-                }
-                .lineLimit(1)
-                Spacer()
-                Icon("right", 20).foregroundStyle(Color.grey)
-            }
-            .padding(.horizontal, 22).frame(minHeight: 64)
-        }
-        .buttonStyle(Press())
+        PlaylistRows(by: .played, most: Self.most)
     }
 }

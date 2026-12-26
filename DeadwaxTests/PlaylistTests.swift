@@ -57,4 +57,12 @@ struct PlaylistTests {
         let p = Playlist(name: "x", order: .artist, rule: Rule(kind: .words, words: "q", limit: nil))
         #expect(try JSONDecoder().decode(Playlist.self, from: JSONEncoder().encode(p)) == p)
     }
+    @Test func playlistsSortThreeWays() {
+        let l = shelf([]); let a = l.newPlaylist("Walk").id, b = l.newPlaylist("calm").id; l.newPlaylist("Run")
+        func names(_ o: Stack) -> [String] { l.playlists(by: o).map(\.name) }
+        #expect(names(.newest) == ["Run", "calm", "Walk"]); #expect(names(.name) == ["calm", "Run", "Walk"])
+        #expect(names(.played) == names(.newest))
+        l.change(a) { $0.played = days(1) }; l.change(b) { $0.played = days(2) }
+        #expect(names(.played) == ["Walk", "calm", "Run"])
+    }
 }

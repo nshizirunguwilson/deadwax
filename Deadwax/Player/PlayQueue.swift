@@ -19,6 +19,8 @@ nonisolated struct PlayQueue: Codable, Equatable, Sendable {
     private(set) var next: [Slot] = []
     /// The list that is playing, such as a playlist's name.
     private(set) var source: String?
+    /// Which list that is, as names can be the same or change. Nil for lists without a page, such as Recent.
+    private(set) var list: String?
     /// How many of `next` you queued yourself.
     var queued: Int { next.prefix { $0.queued }.count }
     private(set) var shuffled = false
@@ -33,7 +35,7 @@ nonisolated struct PlayQueue: Codable, Equatable, Sendable {
 
     /// Plays a list from one of its songs. Songs before it count as played, so Previous works.
     /// Songs you queued yourself stay, and play before the rest of the new list.
-    mutating func start(_ songs: [UUID], at index: Int = 0, from source: String? = nil) {
+    mutating func start(_ songs: [UUID], at index: Int = 0, from source: String? = nil, list: String? = nil) {
         guard songs.indices.contains(index) else { return }
         let slots = songs.map { Slot(song: $0) }
         played = Array(slots[..<index])
@@ -41,6 +43,7 @@ nonisolated struct PlayQueue: Codable, Equatable, Sendable {
         let kept = next.prefix(queued)
         var rest = Array(slots[(index + 1)...])
         self.source = source
+        self.list = list
         plain = []
         undoable = nil
         if shuffled {
@@ -53,10 +56,10 @@ nonisolated struct PlayQueue: Codable, Equatable, Sendable {
         next = kept + rest
     }
 
-    mutating func startShuffled(_ songs: [UUID], from source: String? = nil) {
+    mutating func startShuffled(_ songs: [UUID], from source: String? = nil, list: String? = nil) {
         guard !songs.isEmpty else { return }
         shuffled = true
-        start(songs, at: Int.random(in: songs.indices), from: source)
+        start(songs, at: Int.random(in: songs.indices), from: source, list: list)
     }
 
     // MARK: Moving along

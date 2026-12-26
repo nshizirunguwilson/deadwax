@@ -238,6 +238,18 @@ final class Library {
         save()
     }
 
+    /// Playlists you never started come last. New playlists are kept at the front, so that order is newest first.
+    func playlists(by order: Stack) -> [Playlist] {
+        func sorted(_ before: (Playlist, Playlist) -> Bool) -> [Playlist] {
+            playlists.enumerated().sorted { a, b in before(a.element, b.element) || (!before(b.element, a.element) && a.offset < b.offset) }.map(\.element)
+        }
+        return switch order {
+        case .newest: playlists
+        case .name: sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        case .played: sorted { ($0.played ?? .distantPast) > ($1.played ?? .distantPast) }
+        }
+    }
+
     /// Playlists you put together yourself, the only ones a song can be added to.
     var handmade: [Playlist] { playlists.filter { $0.rule == nil } }
 

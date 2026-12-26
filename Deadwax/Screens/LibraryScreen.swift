@@ -31,7 +31,7 @@ struct LibraryScreen: View {
             ScrollView {
                 switch shell.shelf {
                 case .songs: songs
-                case .playlists: PlaylistRows()
+                case .playlists: SortedPlaylists()
                 }
             }
             .scrollIndicators(.hidden)
@@ -45,7 +45,7 @@ struct LibraryScreen: View {
         return LazyVStack(spacing: 0) {
             if all.isEmpty { Quiet("Songs you send from your Mac are kept here.") }
             if !cleaner.findings.isEmpty { cleanup }
-            ForEach(all) { s in SongRow(song: s) { Buzz.firm.play(); player.play(all, from: s, list: "All songs") } }
+            ForEach(all) { s in SongRow(song: s) { Buzz.firm.play(); player.play(all, from: s, list: "All songs", id: Shell.Page.all.list) } }
         }
     }
 }

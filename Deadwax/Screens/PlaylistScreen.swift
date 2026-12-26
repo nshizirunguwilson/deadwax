@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One playlist, or the songs you like.
+/// One playlist, the songs you like, or every song.
 struct PlaylistScreen: View {
     let page: Shell.Page
     @Environment(Library.self) private var library
@@ -10,29 +10,33 @@ struct PlaylistScreen: View {
     @State private var finding = false
     @State private var text = ""
     @State private var asking = false
-    /// How Liked is sorted. Playlists keep their own.
+    /// How Liked and All songs are sorted. Playlists keep their own.
     @AppStorage("likedOrder") private var likedOrder = Order.title
+    @AppStorage("allOrder") private var allOrder = Order.title
 
     private var playlist: Playlist? { if case .playlist(let id) = page { library.playlist(id) } else { nil } }
     private var songs: [Song] {
         switch page {
         case .playlist(let id): library.playlist(id).map { library.songs(in: $0) } ?? []
-        case .liked, .cleanup: library.sorted(library.liked, by: likedOrder)
+        case .liked: library.sorted(library.liked, by: likedOrder)
+        case .all, .playlists, .cleanup: library.sorted(library.songs, by: allOrder)
         }
     }
     private var name: String {
         switch page {
         case .playlist: playlist?.name ?? "Playlist"
-        case .liked, .cleanup: "Liked"
+        case .liked: "Liked"
+        case .all, .playlists, .cleanup: "All songs"
         }
     }
 
     private var fills: Bool { playlist?.rule != nil }
-    private var order: Order { page == .liked ? likedOrder : playlist?.order ?? .own }
+    private var order: Order { page == .liked ? likedOrder : page == .all ? allOrder : playlist?.order ?? .own }
     private func sort(_ new: Order) {
         Buzz.tick.play()
         withAnimation(.smooth(duration: 0.3)) {
-            if let playlist { library.change(playlist.id) { $0.order = new == .own ? nil : new } } else { likedOrder = new }
+            if let playlist { library.change(playlist.id) { $0.order = new == .own ? nil : new } }
+            else if page == .liked { likedOrder = new } else { allOrder = new }
         }
     }
     private func title(_ order: Order) -> String { order == .own && fills ? "Default order" : order.name }
@@ -76,8 +80,8 @@ struct PlaylistScreen: View {
                     else {
                         hero(songs)
                         HStack(spacing: 14) {
-                            WideButton(icon: "playo", title: "Play", dark: true, buzz: .firm) { player.play(songs, list: list) }
-                            WideButton(icon: "shuffle", title: "Shuffle", buzz: .firm) { player.shuffle(songs, list: list) }
+                            WideButton(icon: "playo", title: "Play", dark: true, buzz: .firm) { player.play(songs, list: list, id: page.list) }
+                            WideButton(icon: "shuffle", title: "Shuffle", buzz: .firm) { player.shuffle(songs, list: list, id: page.list) }
                         }
                         .disabled(songs.isEmpty).opacity(songs.isEmpty ? 0.4 : 1)
                         .padding(EdgeInsets(top: 24, leading: 22, bottom: 8, trailing: 22))
@@ -105,7 +109,7 @@ struct PlaylistScreen: View {
         HStack {
             Menu {
                 Picker("Sort by", selection: Binding { order } set: { sort($0) }) {
-                    ForEach(Order.allCases.filter { page != .liked || $0 != .own }, id: \.self) { Text(title($0)).tag($0) }
+                    ForEach(Order.allCases.filter { (page != .liked && page != .all) || $0 != .own }, id: \.self) { Text(title($0)).tag($0) }
                 }
             } label: {
                 HStack(spacing: 5) {
@@ -161,7 +165,7 @@ struct PlaylistScreen: View {
     private func row(_ song: Song, _ i: Int, in songs: [Song]) -> some View {
         let on = player.song?.id == song.id
         return HStack(spacing: 0) {
-            Button { Buzz.firm.play(); player.play(songs, from: song, list: list) } label: {
+            Button { Buzz.firm.play(); player.play(songs, from: song, list: list, id: page.list) } label: {
                 HStack(spacing: 0) {
                     Group {
                         if on { SpinningCover(song: song, size: 36, radius: 16) } else { Text(String(format: "%02d", i + 1)).font(.inter(15, .medium)).monospacedDigit() }

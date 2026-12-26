@@ -135,11 +135,12 @@ private struct TabPage<Root: View>: View {
         let on = shell.tab == tab, all = Shell.Tab.allCases
         NavigationStack(path: Binding { shell.paths[tab] ?? [] } set: { shell.paths[tab] = $0 }) {
             root
+                // Rows on the All playlists page open the same pages, so here they step aside.
+                .environment(\.zoom, shell.paths[tab]?.first == .playlists ? nil : zoom)
                 .toolbar(.hidden, for: .navigationBar)
                 .background(SwipeBack())
                 .navigationDestination(for: Shell.Page.self) {
                     page($0).toolbar(.hidden, for: .navigationBar).background(SwipeBack())
-                        .navigationTransition(.zoom(sourceID: $0, in: zoom))
                 }
         }
         .environment(\.zoom, zoom)
@@ -150,7 +151,12 @@ private struct TabPage<Root: View>: View {
     }
 
     @ViewBuilder private func page(_ page: Shell.Page) -> some View {
-        if page == .cleanup { CleanScreen() } else { PlaylistScreen(page: page) }
+        switch page {
+        // Opened from words, not from a disc, so it slides in.
+        case .playlists: PlaylistsScreen()
+        case .cleanup: CleanScreen().navigationTransition(.zoom(sourceID: page, in: zoom))
+        case .all, .liked, .playlist: PlaylistScreen(page: page).navigationTransition(.zoom(sourceID: page, in: zoom))
+        }
     }
 }
 
