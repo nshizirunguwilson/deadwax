@@ -53,7 +53,10 @@ Files are never cut and the speed never changes. Short songs overlap for less ti
 - Save the whole queue as a playlist.
 
 ### Playlists
-- Sort by title, artist, length or date added without losing your own order.
+- **All songs** is always first. Tap its disc and everything you own plays, mixed.
+- Tap the disc of any playlist to play or pause it, without opening it.
+- One page with every playlist, with search and sorting by recently played, name or newest.
+- Sort the songs inside by title, artist, length or date added without losing your own order.
 - Choose many songs at once to queue, move or remove, with undo.
 - Playlists that fill themselves: recently added, most played, not played lately, never played, or by an artist or word.
 - Hear 20 seconds of a strong part of a song before you add it. Your own music fades out for it, then comes back where it was.
@@ -143,7 +146,7 @@ xcrun simctl list devices available   # shows the ids of your simulators
 ./check.sh <simulator id>
 ```
 
-There are 61 tests: the queue, title tidying, clean up, playlists, previews, the beat, silence and blends, and sending songs through the real server. The blend tests play real sound files through the real player.
+There are 64 tests: the queue, title tidying, clean up, playlists, previews, the beat, silence and blends, and sending songs through the real server. The blend tests play real sound files through the real player.
 
 ## Privacy
 
